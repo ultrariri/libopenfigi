@@ -149,7 +149,8 @@ actions BuildLibraryPackages
 	major="$(PACKAGE_MAJOR)"
 	file=libopenfigi.so.$version
 
-	package()
+	# (not "package": that is the command of Haiku)
+	buildPackage()
 	{
 		root=$1 template=$2
 		sed -e "s/@SUFFIX@/$suffix/g" -e "s/@ARCH@/$arch/g" \
@@ -171,7 +172,7 @@ actions BuildLibraryPackages
 	mkdir -p "$root/lib$archDir"
 	cp "$library" "$root/lib$archDir/$file"
 	ln -s "$file" "$root/lib$archDir/libopenfigi.so.$major"
-	package "$root" "$info"
+	buildPackage "$root" "$info"
 
 	# The development files: headers, and the link to the library.
 	root="$(PACKAGE_ROOT)/devel"
@@ -185,5 +186,5 @@ actions BuildLibraryPackages
 		up=../../lib
 	fi
 	ln -s "$up/$file" "$root/develop/lib$archDir/libopenfigi.so"
-	package "$root" "$develInfo"
+	buildPackage "$root" "$develInfo"
 }
