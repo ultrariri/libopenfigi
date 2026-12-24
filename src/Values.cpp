@@ -120,7 +120,7 @@ SetDetails(ErrorDetails* details, int32 httpStatus, int32 retryAfter,
 {
 	if (details == nullptr)
 		return;
-	ErrorDetails::Data& data = Private::Of(*details);
+	auto& data = Private::Of(*details);
 	data.httpStatus = httpStatus;
 	data.retryAfter = retryAfter;
 	data.message = message != nullptr ? message : "";
