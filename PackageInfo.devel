@@ -6,7 +6,7 @@ description		"The headers of libopenfigi and the link to the library, to \
 build applications that use the OpenFIGI API v3."
 packager		"Thierry Leroux <financial@ultrabill.net>"
 vendor			"ultrabill"
-copyrights		{ "2026 ultrabill" }
+copyrights		{ "2026 Thierry Leroux (ultrabill)" }
 licenses		{ "MIT" }
 provides {
 	libopenfigi@SUFFIX@_devel = @VERSION@-1

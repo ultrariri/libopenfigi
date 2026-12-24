@@ -1,5 +1,5 @@
 /*
- * Copyright 2026, ultrabill.
+ * Copyright 2026, Thierry Leroux (ultrabill) <dev@ultrabill.net>.
  * Distributed under the terms of the MIT License.
  */
 #ifndef _OPENFIGI_OPENFIGI_H

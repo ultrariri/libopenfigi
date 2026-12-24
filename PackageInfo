@@ -7,7 +7,7 @@ searches securities with the OpenFIGI API v3, from Haiku applications. It \
 works with or without an API key, which the application provides."
 packager		"Thierry Leroux <financial@ultrabill.net>"
 vendor			"ultrabill"
-copyrights		{ "2026 ultrabill" }
+copyrights		{ "2026 Thierry Leroux (ultrabill)" }
 licenses		{ "MIT" }
 provides {
 	libopenfigi@SUFFIX@ = @VERSION@-1
