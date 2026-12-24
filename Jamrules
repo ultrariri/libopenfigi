@@ -78,7 +78,8 @@ rule BuildFilesDependency
 
 
 # RunTests <target> : <program> ;
-#	"jam test": runs the test program, with the library of objects/.
+#	"jam test": runs the test program (built with the sources of the
+#	library: it needs no LIBRARY_PATH).
 rule RunTests
 {
 	NotFile $(1) ;
@@ -89,7 +90,7 @@ rule RunTests
 
 actions RunTestProgram
 {
-	LIBRARY_PATH="$(ALL_LOCATE_TARGET):$LIBRARY_PATH" "$(>)"
+	"$(>)"
 }
 
 
