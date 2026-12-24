@@ -1,0 +1,188 @@
+# Jamrules of libopenfigi, for the standard Jambase of Haiku (no
+# jamfile-engine): a shared library, its tests and an example.
+
+C++ = g++ ;
+LINK = g++ ;
+# -fvisibility=hidden: only the symbols marked OPENFIGI_EXPORT in the public
+# headers are exported.
+C++FLAGS = -std=c++17 -Wall -Werror -O2 -fPIC -fvisibility=hidden
+	-fvisibility-inlines-hidden ;
+OPTIM = ;
+ALL_LOCATE_TARGET = objects ;
+
+# Public headers (#include <openfigi/OpenFigi.h>) and private ones.
+HDRS += [ FDirName $(TOP) headers ] [ FDirName $(TOP) src ] ;
+
+# HTTP requests: BHttpSession of Haiku, in the static libnetservices2.a,
+# with private headers; BJson is in the static libshared.a.
+C++FLAGS += -I/boot/system/develop/headers/private/netservices2
+	-I/boot/system/develop/headers/private/shared ;
+
+# Architecture. Jam's OSPLAT is X86 on x86_64 too: the build for x86 is
+# known by "setarch x86", which puts /boot/system/bin/x86 in PATH (the gcc
+# of the secondary architecture). On x86_gcc2 without it, gcc 2.95 would be
+# used, which has no C++17.
+if /boot/system/bin/x86 in $(PATH) {
+	ARCH_DIR = /x86 ;
+} else if [ GLOB /boot/system/bin/x86 : g++ ] {
+	Exit "Haiku x86 (32 bits): build with \"setarch x86 jam\"." ;
+} else {
+	ARCH_DIR = "" ;
+}
+
+# Version of the library: the soname is libopenfigi.so.<major>.
+LIBRARY_VERSION = 0.1.0 ;
+LIBRARY_MAJOR = 0 ;
+
+# Libraries of Haiku the library needs.
+LIBRARY_LIBS = netservices2 shared bnetapi be ;
+
+
+# SharedLibrary <name> : <sources> : <libraries> ;
+#	objects/lib<name>.so, soname lib<name>.so.$(LIBRARY_MAJOR), and the link
+#	objects/lib<name>.so.$(LIBRARY_MAJOR) to run the tests in place.
+rule SharedLibrary
+{
+	local library = lib$(1).so ;
+	Main $(library) : $(2) ;
+	LINKFLAGS on $(library) = -shared
+		-Wl,-soname=lib$(1).so.$(LIBRARY_MAJOR) -Wl,--no-undefined ;
+	LINKLIBS on $(library) = -l$(3) ;
+	SONAME_LINK on $(library) = lib$(1).so.$(LIBRARY_MAJOR) ;
+	BuildFilesDependency $(library) : $(2) ;
+}
+
+
+# Program <name> : <sources> : <libraries> ;
+#	A program of the tests or the examples; <libraries> may be "openfigi",
+#	the library built here.
+rule Program
+{
+	Main $(1) : $(2) ;
+	LINKLIBS on $(1) = -L$(ALL_LOCATE_TARGET) -l$(3) ;
+	if openfigi in $(3) {
+		Depends $(1) : libopenfigi.so ;
+	}
+	BuildFilesDependency $(1) : $(2) ;
+}
+
+
+# Everything is compiled again when the build files change (flags).
+rule BuildFilesDependency
+{
+	local buildFiles = <build>Jamfile <build>Jamrules ;
+	SEARCH on <build>Jamfile = $(TOP) ;
+	SEARCH on <build>Jamrules = $(TOP) ;
+	Depends [ FGristFiles $(2:S=$(SUFOBJ)) ] $(1) : $(buildFiles) ;
+}
+
+
+# RunTests <target> : <program> ;
+#	"jam test": runs the test program, with the library of objects/.
+rule RunTests
+{
+	NotFile $(1) ;
+	Always $(1) ;
+	Depends $(1) : $(2) ;
+	RunTestProgram $(1) : $(2) ;
+}
+
+actions RunTestProgram
+{
+	LIBRARY_PATH="$(ALL_LOCATE_TARGET):$LIBRARY_PATH" "$(>)"
+}
+
+
+actions Link bind NEEDLIBS
+{
+	set -e
+	$(LINK) $(LINKFLAGS) -o "$(<)" $(UNDEFS) "$(>)" $(NEEDLIBS) $(LINKLIBS)
+	soname="$(SONAME_LINK)"
+	if [ -n "$soname" ]; then
+		ln -sf "`basename "$(<)"`" "`dirname "$(<)"`/$soname"
+	fi
+}
+
+
+# HaikuLibraryPackages <target> : <library> : <info> <devel info> : <license> ;
+#	"jam package": objects/libopenfigi-….hpkg and libopenfigi_devel-….hpkg
+#	for this architecture. The templates' @SUFFIX@ and @ARCH@ become "" and
+#	the architecture on the primary architecture, "_x86" and "x86_gcc2" for
+#	x86 ("setarch x86"); @VERSION@ and @MAJOR@ the version of the library.
+rule HaikuLibraryPackages
+{
+	local target = $(1) ;
+	local library = $(2) ;
+	local files = <build>$(3) <build>$(4) ;
+	SEARCH on $(files) = $(TOP) ;
+	NotFile $(target) ;
+	Always $(target) ;
+	Depends $(target) : $(library) $(files) ;
+	PACKAGE_ROOT on $(target) = $(ALL_LOCATE_TARGET)/package ;
+	PACKAGE_OUT on $(target) = $(ALL_LOCATE_TARGET) ;
+	PACKAGE_HEADERS on $(target) = [ FDirName $(TOP) headers openfigi ] ;
+	PACKAGE_VERSION on $(target) = $(LIBRARY_VERSION) ;
+	PACKAGE_MAJOR on $(target) = $(LIBRARY_MAJOR) ;
+	if $(ARCH_DIR) {
+		PACKAGE_SUFFIX on $(target) = _x86 ;
+		PACKAGE_ARCH on $(target) = x86_gcc2 ;
+		PACKAGE_ARCH_DIR on $(target) = /x86 ;
+	} else {
+		PACKAGE_SUFFIX on $(target) = "" ;
+		PACKAGE_ARCH on $(target) = ;
+		PACKAGE_ARCH_DIR on $(target) = "" ;
+	}
+	BuildLibraryPackages $(target) : $(library) $(files) ;
+}
+
+actions BuildLibraryPackages
+{
+	set -e
+	set -- $(>)
+	library=$1 info=$2 develInfo=$3
+	suffix="$(PACKAGE_SUFFIX)"
+	arch="$(PACKAGE_ARCH)"
+	[ -n "$arch" ] || arch=`getarch`
+	archDir="$(PACKAGE_ARCH_DIR)"
+	version="$(PACKAGE_VERSION)"
+	major="$(PACKAGE_MAJOR)"
+	file=libopenfigi.so.$version
+
+	package()
+	{
+		root=$1 template=$2
+		sed -e "s/@SUFFIX@/$suffix/g" -e "s/@ARCH@/$arch/g" \
+			-e "s/@VERSION@/$version/g" -e "s/@MAJOR@/$major/g" \
+			"$template" > "$root/.PackageInfo"
+		name=`sed -n 's/^name[[:space:]]*//p' "$root/.PackageInfo"`
+		packageVersion=`sed -n 's/^version[[:space:]]*//p' \
+			"$root/.PackageInfo"`
+		hpkg="$(PACKAGE_OUT)/$name-$packageVersion-$arch.hpkg"
+		rm -f "$hpkg"
+		package create -q -C "$root" "$hpkg"
+		package list "$hpkg" > /dev/null
+		echo "Package: $hpkg"
+	}
+
+	# The library: lib/libopenfigi.so.<version> and its soname link.
+	root="$(PACKAGE_ROOT)/runtime"
+	rm -rf "$root"
+	mkdir -p "$root/lib$archDir"
+	cp "$library" "$root/lib$archDir/$file"
+	ln -s "$file" "$root/lib$archDir/libopenfigi.so.$major"
+	package "$root" "$info"
+
+	# The development files: headers, and the link to the library.
+	root="$(PACKAGE_ROOT)/devel"
+	rm -rf "$root"
+	mkdir -p "$root/develop/headers$archDir/openfigi" \
+		"$root/develop/lib$archDir"
+	cp "$(PACKAGE_HEADERS)"/*.h "$root/develop/headers$archDir/openfigi"
+	if [ -n "$archDir" ]; then
+		up=../../../lib$archDir
+	else
+		up=../../lib
+	fi
+	ln -s "$up/$file" "$root/develop/lib$archDir/libopenfigi.so"
+	package "$root" "$develInfo"
+}

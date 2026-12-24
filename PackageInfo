@@ -1,0 +1,20 @@
+name			libopenfigi@SUFFIX@
+version			@VERSION@-1
+architecture	@ARCH@
+summary			"Client library of the OpenFIGI API"
+description		"libopenfigi maps identifiers (ISIN, ticker…) to FIGIs and \
+searches securities with the OpenFIGI API v3, from Haiku applications. It \
+works with or without an API key, which the application provides."
+packager		"Thierry Leroux <financial@ultrabill.net>"
+vendor			"ultrabill"
+copyrights		{ "2026 ultrabill" }
+licenses		{ "MIT" }
+provides {
+	libopenfigi@SUFFIX@ = @VERSION@-1
+	lib:libopenfigi@SUFFIX@ = @VERSION@ compat >= @MAJOR@
+}
+requires {
+	haiku@SUFFIX@ >= r1~beta6
+	lib:libstdc++@SUFFIX@
+	lib:libgcc_s@SUFFIX@
+}

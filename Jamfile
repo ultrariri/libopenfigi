@@ -1,0 +1,16 @@
+SubDir TOP ;
+
+# The library: objects/libopenfigi.so (soname libopenfigi.so.0).
+SEARCH_SOURCE += [ FDirName $(TOP) src ] ;
+SharedLibrary openfigi
+	: Client.cpp Errors.cpp Http.cpp Isin.cpp Json.cpp Values.cpp
+	: $(LIBRARY_LIBS)
+	;
+
+# "jam package" (or "setarch x86 jam package"): objects/libopenfigi-….hpkg
+# and objects/libopenfigi_devel-….hpkg for this architecture.
+HaikuLibraryPackages package : libopenfigi.so
+	: PackageInfo PackageInfo.devel ;
+
+SubInclude TOP tests ;
+SubInclude TOP examples ;

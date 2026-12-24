@@ -1,0 +1,5 @@
+SubDir TOP examples ;
+
+# figi-lookup: an example linked against the library built here, as an
+# application would be (public API only).
+Program figi-lookup : FigiLookup.cpp : openfigi be ;

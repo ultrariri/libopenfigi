@@ -1,0 +1,11 @@
+SubDir TOP tests ;
+
+# "jam test": the tests without network, built with the sources of the
+# library (they use its internal functions).
+SEARCH_SOURCE += [ FDirName $(TOP) src ] ;
+Program OpenFigiTest
+	: OpenFigiTest.cpp Client.cpp Errors.cpp Http.cpp Isin.cpp Json.cpp
+	  Values.cpp
+	: $(LIBRARY_LIBS)
+	;
+RunTests test : OpenFigiTest ;
