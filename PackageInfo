@@ -5,7 +5,7 @@ summary			"Client library of the OpenFIGI API"
 description		"libopenfigi maps identifiers (ISIN, ticker…) to FIGIs and \
 searches securities with the OpenFIGI API v3, from Haiku applications. It \
 works with or without an API key, which the application provides."
-packager		"Thierry Leroux <financial@ultrabill.net>"
+packager		"Thierry Leroux <dev@ultrabill.net>"
 vendor			"ultrabill"
 copyrights		{ "2026 Thierry Leroux (ultrabill)" }
 licenses		{ "MIT" }

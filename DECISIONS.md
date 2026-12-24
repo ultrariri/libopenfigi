@@ -17,7 +17,7 @@ Bibliothèque partagée de l'API OpenFIGI v3 pour Haiku, tirée de Financial
 | 2026-12-24 | Une seule `BHttpSession` pour tout le programme, jamais détruite (bogue HAIKU-BUG-0004 de `haiku-dev/haiku-bugs`). | Contournement d'un bogue de Haiku R1/beta6. |
 | 2026-12-24 | Paquets `libopenfigi` et `libopenfigi_devel` (`_x86` sur x86_gcc2), version 0.1.0-1, licence « MIT » du système ; diffusion sur le dépôt `fevik` uniquement, HaikuPorts plus tard. | Choix du propriétaire. |
 | 2026-12-24 | Documentation pour les développeurs en anglais (`README.md`, commentaires des en-têtes). | Langue de Haiku et de HaikuPorts. |
-| 2026-12-24 | Titulaire des droits : « Thierry Leroux (ultrabill) », adresse `dev@ultrabill.net`. En-tête des sources : « Copyright 2026, Thierry Leroux (ultrabill) <dev@ultrabill.net>. » ; même titulaire dans `LICENSE` (MIT) et dans `copyrights` des deux `PackageInfo`. Le vendor reste « ultrabill ». | Choix du propriétaire : nom réel et pseudo, comme beaucoup de contributions à Haiku. |
+| 2026-12-24 | Titulaire des droits : « Thierry Leroux (ultrabill) », adresse `dev@ultrabill.net`. En-tête des sources : « Copyright 2026, Thierry Leroux (ultrabill) <dev@ultrabill.net>. » ; même titulaire dans `LICENSE` (MIT) et dans `copyrights` des deux `PackageInfo`. `packager` des deux `PackageInfo` : « Thierry Leroux <dev@ultrabill.net> ». Le vendor reste « ultrabill ». | Choix du propriétaire : nom réel et pseudo, comme beaucoup de contributions à Haiku. |
 
 ## Points en attente
 - Intégration à HaikuPorts : plus tard, sur décision du propriétaire.
