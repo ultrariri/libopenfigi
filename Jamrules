@@ -1,8 +1,64 @@
 # Jamrules of libopenfigi, for the standard Jambase of Haiku (no
 # jamfile-engine): a shared library, its tests and an example.
 
-C++ = g++ ;
-LINK = g++ ;
+# Where the build runs (see DECISIONS.md of haiku-dev, 2026-12-25):
+# - on Haiku: "jam" ("setarch x86 jam" for x86);
+# - on lion, cross build: "jam -sHAIKU_ARCH=<x86_64|x86|riscv64|arm64>",
+#   with the compilers and the sysroot of
+#   CROSS_DIR (default ~/haiku-cross; "-sCROSS_DIR=<folder>" otherwise).
+#   The packages are not made there but on the Haiku machine of the
+#   architecture, from the files built on lion:
+#   "jam -sPREBUILT=<folder of the files> package".
+if $(HAIKU_ARCH) {
+	CROSS_DIR ?= $(HOME)/haiku-cross ;
+	switch $(HAIKU_ARCH) {
+		case x86_64 :
+			CROSS_TOOLS = x86_64 ; CROSS_TRIPLET = x86_64-unknown-haiku ;
+			ARCH_DIR = "" ;
+		case x86 :
+			CROSS_TOOLS = x86 ; CROSS_TRIPLET = i586-pc-haiku ;
+			ARCH_DIR = /x86 ;
+		case riscv64 :
+			CROSS_TOOLS = riscv64 ; CROSS_TRIPLET = riscv64-unknown-haiku ;
+			ARCH_DIR = "" ;
+		case arm64 :
+			CROSS_TOOLS = arm64 ; CROSS_TRIPLET = aarch64-unknown-haiku ;
+			ARCH_DIR = "" ;
+		case * :
+			Exit "Unknown HAIKU_ARCH $(HAIKU_ARCH): x86_64, x86, riscv64 or"
+				"arm64." ;
+	}
+	SYSROOT = $(CROSS_DIR)/sysroot-$(HAIKU_ARCH) ;
+	SYSTEM_DEVELOP = $(SYSROOT)/boot/system/develop ;
+	if ! [ GLOB $(SYSTEM_DEVELOP) : headers ] {
+		Exit "No sysroot in $(SYSROOT): see DECISIONS.md of haiku-dev." ;
+	}
+	DEVELOP_DIRS = $(SYSTEM_DEVELOP) ;
+	C++ = $(CROSS_DIR)/cross-tools-$(CROSS_TOOLS)/bin/$(CROSS_TRIPLET)-g++
+		--sysroot=$(SYSROOT) ;
+	# libstdc++.so is in lib (gcc_syslibs): its link in develop/lib comes
+	# with gcc_syslibs_devel, which is not in the sysroot.
+	LINK = $(C++) -L$(SYSTEM_DEVELOP)/lib$(ARCH_DIR)
+		-L$(SYSROOT)/boot/system/lib$(ARCH_DIR) ;
+	# The library has no resources, catalogs or MIME type.
+} else {
+	# Jam's OSPLAT is X86 on x86_64 too: the build for x86 is known by
+	# "setarch x86", which puts /boot/system/bin/x86 in PATH (the gcc of the
+	# secondary architecture). On x86_gcc2 without it, gcc 2.95 would be
+	# used, which has no C++17.
+	if /boot/system/bin/x86 in $(PATH) {
+		ARCH_DIR = /x86 ;
+	} else if [ GLOB /boot/system/bin/x86 : g++ ] {
+		Exit "Haiku x86 (32 bits): build with \"setarch x86 jam\"." ;
+	} else {
+		ARCH_DIR = "" ;
+	}
+	SYSTEM_DEVELOP = /boot/system/develop ;
+	DEVELOP_DIRS = /boot/system/develop /boot/home/config/develop ;
+	C++ = g++ ;
+	LINK = g++ ;
+}
+
 # -fvisibility=hidden: only the symbols marked OPENFIGI_EXPORT in the public
 # headers are exported.
 C++FLAGS = -std=c++17 -Wall -Werror -O2 -fPIC -fvisibility=hidden
@@ -15,20 +71,8 @@ HDRS += [ FDirName $(TOP) headers ] [ FDirName $(TOP) src ] ;
 
 # HTTP requests: BHttpSession of Haiku, in the static libnetservices2.a,
 # with private headers; BJson is in the static libshared.a.
-C++FLAGS += -I/boot/system/develop/headers/private/netservices2
-	-I/boot/system/develop/headers/private/shared ;
-
-# Architecture. Jam's OSPLAT is X86 on x86_64 too: the build for x86 is
-# known by "setarch x86", which puts /boot/system/bin/x86 in PATH (the gcc
-# of the secondary architecture). On x86_gcc2 without it, gcc 2.95 would be
-# used, which has no C++17.
-if /boot/system/bin/x86 in $(PATH) {
-	ARCH_DIR = /x86 ;
-} else if [ GLOB /boot/system/bin/x86 : g++ ] {
-	Exit "Haiku x86 (32 bits): build with \"setarch x86 jam\"." ;
-} else {
-	ARCH_DIR = "" ;
-}
+C++FLAGS += -I$(SYSTEM_DEVELOP)/headers/private/netservices2
+	-I$(SYSTEM_DEVELOP)/headers/private/shared ;
 
 # Version of the library: the soname is libopenfigi.so.<major>.
 LIBRARY_VERSION = 0.1.0 ;
@@ -79,13 +123,16 @@ rule BuildFilesDependency
 
 # RunTests <target> : <program> ;
 #	"jam test": runs the test program (built with the sources of the
-#	library: it needs no LIBRARY_PATH).
+#	library: it needs no LIBRARY_PATH). In a cross build, it is only built:
+#	it runs on the Haiku machine of the architecture.
 rule RunTests
 {
 	NotFile $(1) ;
 	Always $(1) ;
 	Depends $(1) : $(2) ;
-	RunTestProgram $(1) : $(2) ;
+	if ! $(HAIKU_ARCH) {
+		RunTestProgram $(1) : $(2) ;
+	}
 }
 
 actions RunTestProgram
@@ -118,6 +165,15 @@ rule HaikuLibraryPackages
 	SEARCH on $(files) = $(TOP) ;
 	NotFile $(target) ;
 	Always $(target) ;
+	if $(HAIKU_ARCH) {
+		RefusePackage $(target) ;
+	}
+	# With PREBUILT, the library built on lion, not the one of objects/.
+	if $(PREBUILT) {
+		local prebuilt = <prebuilt>$(library) ;
+		SEARCH on $(prebuilt) = $(PREBUILT) ;
+		library = $(prebuilt) ;
+	}
 	Depends $(target) : $(library) $(files) ;
 	PACKAGE_ROOT on $(target) = $(ALL_LOCATE_TARGET)/package ;
 	PACKAGE_OUT on $(target) = $(ALL_LOCATE_TARGET) ;
@@ -133,7 +189,16 @@ rule HaikuLibraryPackages
 		PACKAGE_ARCH on $(target) = ;
 		PACKAGE_ARCH_DIR on $(target) = "" ;
 	}
-	BuildLibraryPackages $(target) : $(library) $(files) ;
+	if ! $(HAIKU_ARCH) {
+		BuildLibraryPackages $(target) : $(library) $(files) ;
+	}
+}
+
+actions RefusePackage
+{
+	echo "Packages are made on the Haiku machine of the architecture:" \
+		"jam -sPREBUILT=<folder of the files built here> package." >&2
+	exit 1
 }
 
 actions BuildLibraryPackages
