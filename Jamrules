@@ -65,6 +65,10 @@ C++FLAGS = -std=c++17 -Wall -Werror -O2 -fPIC -fvisibility=hidden
 	-fvisibility-inlines-hidden ;
 OPTIM = ;
 ALL_LOCATE_TARGET = objects ;
+# One folder per architecture on lion.
+if $(HAIKU_ARCH) {
+	ALL_LOCATE_TARGET = objects/$(HAIKU_ARCH) ;
+}
 
 # Public headers (#include <openfigi/OpenFigi.h>) and private ones.
 HDRS += [ FDirName $(TOP) headers ] [ FDirName $(TOP) src ] ;
